@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakshi - API reference</title><meta name="description" content="Public, read-only JSON API for the Sakshi proof ledger. Every record can be fetched and verified independently."><meta name="theme-color" content="#0b1b33"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head>
+<body data-page="api" data-sub="API reference"><script src="chrome.js"></script>
+<main>
+<section class="hero api-hero"><div><span class="eyebrow">Open API</span><h2>Everything on this site is also an API.</h2><p>The public ledger is plain JSON over HTTPS, with no key needed for reads. Fetch any record with its proof and re-verify it yourself with the open-source verifier. Base URL: <code id="base"></code></p>
+<div class="row"><a class="btn" href="/openapi.json">OpenAPI JSON</a><a class="btn ghost" href="https://github.com/preettaneja/sakshi/blob/main/docs/THREAT_MODEL.md" target="_blank" rel="noopener">Threat model</a></div></div>
+<ol class="hero-steps"><li><span>1</span><div><b>Read freely</b>GET endpoints are public: assets, defects, checkpoints, proofs, audit.</div></li><li><span>2</span><div><b>Write with a signed device</b>Records come only from enrolled phones, each signed with its own key.</div></li><li><span>3</span><div><b>Verify yourself</b>Use /api/proof/ID with the verifier to check hashes and signatures.</div></li></ol></section>
+<div class="api-tools"><input id="q" type="search" placeholder="Filter endpoints, e.g. proof or defects" aria-label="Filter endpoints"><span class="muted" id="count"></span></div>
+<div id="eps"><div class="card muted">Loading endpoints...</div></div>
+</main><script src="api.js"></script></body></html>
