@@ -80,8 +80,8 @@
     });
   }
   function defectsExport(defects) {
-    var tbl = $("defects") && $("defects").closest("table"); if (!tbl || $("dtools")) return;
-    tbl.insertAdjacentHTML("beforebegin", '<div class="tools" id="dtools"><span class="grow"></span><button type="button" class="ghost" id="dexport">Export CSV</button></div>');
+    var tbl = $("defects") && $("defects").closest("table"); if (!tbl || $("dexport")) return;
+    var h = tbl.previousElementSibling; if (!h || h.tagName !== "H2") return; h.insertAdjacentHTML("beforeend", '<button type="button" class="ghost h2act" id="dexport">Export CSV</button>');
     $("dexport").addEventListener("click", function () {
       download("sakshi-open-defects.csv", csv([["asset_id", "asset_name", "severity", "due_at", "overdue"]].concat(defects.map(function (d) { return [d.asset_id, d.asset_name, d.severity, d.due_at, d.overdue ? "yes" : "no"]; }))));
     });
