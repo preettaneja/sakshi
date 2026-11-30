@@ -161,4 +161,13 @@ tbody tr.click:hover td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
 td .pill{min-width:78px}
 td.mono,.mono{font-size:13px}
 .hero-steps li{transition:transform .15s}.hero-steps li:hover{transform:translateX(4px)}
+/* ---- verify page */
+#out{padding:clamp(18px,3vw,28px)}#out>h2:first-child{font-size:20px;margin:0 0 4px}#out>p{margin:0 0 16px}
+#out .banner{padding:16px 20px;margin:4px 0 18px;gap:6px}
+#out .card{padding:6px 18px}
+#out .card .row[style*="padding:3px"]{padding:12px 0!important;border-bottom:1px solid var(--line);gap:12px}#out .card .row[style*="padding:3px"]:last-child{border-bottom:0}
+#out .card b[style*="width:18px"]{flex:none;width:24px!important;height:24px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12px}
+#out .card .row .muted[lang=hi]{display:inline-block;margin-top:2px;font-size:13px!important;line-height:1.5}
+#out h2{margin:28px 0 10px;font-size:16px}
+#out .row[style*="margin-top:14px"]{margin-top:22px!important;gap:10px}
 @media print{.topbar,header.site,footer.site,.hero,button,.toast{display:none}body{background:#fff}.card,table{box-shadow:none}}
