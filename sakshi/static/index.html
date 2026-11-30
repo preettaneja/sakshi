@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sakshi - public asset proof ledger</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"></head>
+<title>Sakshi - public asset proof ledger</title><meta name="description" content="Sakshi is a public proof ledger for public assets: inspections are signed on the inspector's phone, hash-chained and checkable by anyone."><meta name="theme-color" content="#0b1b33"><meta property="og:type" content="website"><meta property="og:site_name" content="Sakshi"><meta property="og:title" content="Sakshi - public records you can check, not just trust"><meta property="og:description" content="Signed, tamper-evident inspection records for roads, drains, streetlights and water points. Verify any record in your own browser."><meta name="twitter:card" content="summary"><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"></head>
 <body data-page="ledger"><script src="chrome.js"></script>
 <main>
 <section class="hero"><div><h2>Public records you can check, not just trust.</h2><p>Every inspection of a road, drain, streetlight or water point is signed on the inspector's phone and chained into a public ledger. Anyone can verify it, with no login and no need to trust the office that runs it.</p>
@@ -8,6 +8,7 @@
 <div class="grid" id="stats"></div>
 <section class="summary" id="summary" aria-label="Summary"></section>
 <div class="banner" id="integrity"><span>Checking ledger integrity...</span></div>
+<h2>Asset map <span class="pill">live</span></h2><div class="card" id="map"><span class="muted">Loading map...</span></div>
 <h2>Open defects &amp; repair deadlines</h2><table><thead><tr><th>Asset</th><th>Severity</th><th>Repair due</th><th>Status</th></tr></thead><tbody id="defects"></tbody></table>
 <h2>Rule-based risk flags <span class="pill">advisory</span></h2><p class="muted" style="margin-top:0">Plain rule checks on data already in the ledger (GPS distance, signing speed, reused photos). This is not machine learning and a flag is not proof of wrongdoing: it tells a supervisor where to look first. <a href="/api/risk-flags" target="_blank">See every rule</a>.</p>
 <table><thead><tr><th>Record</th><th>Asset</th><th>Rule</th><th>Detail</th></tr></thead><tbody id="flags"></tbody></table>
@@ -16,4 +17,4 @@
 <table><thead><tr><th>#</th><th>Records</th><th>Sealed at (UTC)</th><th>Merkle root</th></tr></thead><tbody id="cps"></tbody></table>
 </main>
 <dialog id="dlg"><div class="dlg-h"><b id="dtitle"></b><button class="ghost" id="dclose">Close</button></div><div class="dlg-b" id="dbody"></div></dialog>
-<script src="sakshi-core.js"></script><script src="dashboard.js"></script><script src="summary.js"></script></body></html>
+<script src="sakshi-core.js"></script><script src="dashboard.js"></script><script src="summary.js"></script><script src="explore.js"></script></body></html>
