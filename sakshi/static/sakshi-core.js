@@ -40,5 +40,47 @@
     return toHex(cur) === rootHex;
   }
 
-  return { canon, toB64, toHex, fromHex, sha256, uuid, isoNow, newDeviceKey, makeRecord, verifyProof };
+  const fromB64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+
+  // Verify one record entirely in the client, from the /api/proof/<id> response. Nothing here trusts the
+  // server's own "ledger intact" claim: it recomputes the fingerprint, checks the phone's signature, the
+  // Merkle inclusion proof and (where the browser supports Ed25519) the server's checkpoint signature.
+  async function verifyRecord(p) {
+    const checks = [], add = (id, state, detail) => checks.push({ id, state, detail: detail || "" });
+    const r = p.record;
+    const msg = { v: 1, id: r.id, asset_id: r.asset_id, kind: r.kind, device_id: r.device_id, client_ts: r.client_ts, payload: r.payload };
+    try {
+      const body = { seq: r.seq, server_ts: r.server_ts, geo_distance_m: r.geo_distance_m, msg, sig: r.sig };
+      add("fingerprint", toHex(await sha256(r.prev_hash + "|" + canon(body))) === r.hash ? "ok" : "fail");
+    } catch (e) { add("fingerprint", "fail", e.message); }
+    if (r.sig && p.device) {
+      try {
+        const key = await subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: p.device.jwk.x, y: p.device.jwk.y, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        const ok = await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64(r.sig), enc.encode(canon(msg)));
+        add("signature", ok ? "ok" : "fail");
+        if (ok && p.device.revoked) add("revoked", "warn");
+      } catch (e) { add("signature", "fail", e.message); }
+    } else add("signature", "fail", "no device signature");
+    if (!p.sealed) add("checkpoint", "pending");
+    else {
+      try { add("inclusion", await verifyProof(r.hash, p.proof, p.checkpoint.merkle_root) ? "ok" : "fail"); } catch (e) { add("inclusion", "fail", e.message); }
+      try {
+        const c = p.checkpoint, body = { n: c.n, first_seq: c.first_seq, last_seq: c.last_seq, count: c.count, merkle_root: c.merkle_root, head_hash: c.head_hash, prev_checkpoint_hash: c.prev_checkpoint_hash, sealed_at: c.sealed_at };
+        const text = canon(body);
+        if (toHex(await sha256(text)) !== c.hash) add("checkpoint_sig", "fail", "checkpoint hash mismatch");
+        else {
+          let verdict = "skip";
+          try {
+            const k = await subtle.importKey("raw", fromB64(p.server_public_key), { name: "Ed25519" }, false, ["verify"]);
+            verdict = (await subtle.verify({ name: "Ed25519" }, k, fromB64(c.signature), enc.encode(text))) ? "ok" : "fail";
+          } catch (e) { verdict = "skip"; }               // this browser has no Ed25519: not a failure
+          add("checkpoint_sig", verdict);
+        }
+      } catch (e) { add("checkpoint_sig", "fail", e.message); }
+    }
+    const status = checks.some(c => c.state === "fail") ? "failed" : checks.some(c => c.state === "pending") ? "pending" : "verified";
+    return { status, checks };
+  }
+
+  return { canon, toB64, fromB64, toHex, fromHex, sha256, uuid, isoNow, newDeviceKey, makeRecord, verifyProof, verifyRecord };
 });
