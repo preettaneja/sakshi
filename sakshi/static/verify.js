@@ -23,6 +23,13 @@ const HEAD = {
   failed: [["NOT VERIFIED", "सत्यापित नहीं"], ["A check failed. Do not rely on this record. Please tell the municipal office.", "एक जाँच विफल रही। इस रिकॉर्ड पर भरोसा न करें। कृपया नगर निगम कार्यालय को बताएं।"], "bad", "✘"],
 };
 const UI = {
+  eyebrow: ["Public verification", "सार्वजनिक सत्यापन"], flowT: ["How this record is protected", "यह रिकॉर्ड कैसे सुरक्षित है"],
+  flow: [
+    [["Fingerprinted", "फ़िंगरप्रिंट"], ["Every record gets a unique hash, so any later edit is detectable.", "हर रिकॉर्ड का एक अनोखा हैश बनता है, इसलिए बाद में हुआ बदलाव पकड़ में आ जाता है।"]],
+    [["Signed on the phone", "फ़ोन पर हस्ताक्षर"], ["The inspector's phone signs it with a key that never leaves the device.", "निरीक्षक का फ़ोन इसे ऐसी कुंजी से हस्ताक्षरित करता है जो फ़ोन से बाहर नहीं जाती।"]],
+    [["Chained and sealed", "जंजीर में जुड़ा और सील"], ["Records are linked in order and sealed into a signed public checkpoint.", "रिकॉर्ड क्रम से जुड़ते हैं और हस्ताक्षरित सार्वजनिक चेकपॉइंट में सील होते हैं।"]],
+    [["Checked by you", "आपके द्वारा जाँचा गया"], ["Your browser repeats every check, so you do not have to trust anyone.", "आपका ब्राउज़र हर जाँच दोहराता है, इसलिए किसी पर भरोसा करना ज़रूरी नहीं।"]],
+  ],
   asset: ["Asset", "संपत्ति"], ward: ["Ward", "वार्ड"], latest: ["Latest inspection", "नवीनतम निरीक्षण"], outOf: ["out of 5", "5 में से"],
   none: ["No inspection recorded yet.", "अभी तक कोई निरीक्षण दर्ज नहीं।"], checks: ["Checks run in your browser", "आपके ब्राउज़र में की गई जाँच"],
   skip: ["not supported by this browser", "इस ब्राउज़र में समर्थित नहीं"], defect: ["defect open", "दोष खुला"], due: ["Repair due", "मरम्मत की अंतिम तिथि"], overdue: ["overdue", "समय सीमा पार"],
@@ -57,7 +64,10 @@ function render() {
     return '<li class="v-check ' + ic[1] + '"><span class="v-dot">' + ic[0] + "</span><div>" + t(lb) + (c.state === "skip" ? ' <span class="muted">(' + t(UI.skip) + ")</span>" : "") + (c.detail ? '<div class="muted">' + esc(c.detail) + "</div>" : "") + "</div></li>";
   }).join("");
   const au = d.audit ? '<div class="card v-audit"><div class="v-big ' + (d.audit.ok ? "ok" : "bad") + '">' + (d.audit.ok ? "✔ " + t(UI.intact) : "✘ " + t(UI.problems)) + "</div><div class=\"muted\">" + d.audit.records + " " + tp(UI.records) + "</div><div class=\"muted\"><code>verifier.py</code></div></div>" : "";
-  out.innerHTML = '<div class="v-grid"><div class="v-col">' + head + verdict + insp + defect + '</div><div class="v-col"><div class="card"><h2>' + t(UI.checks) + '</h2><ul class="v-checks">' + rows + '</ul><p class="muted v-how">' + t(UI.how) + "</p></div>" + au + links(a.id, l.id) + "</div></div>";
+  const chips = '<div class="v-chips"><span class="pill">' + esc(a.id) + '</span><span class="pill">' + esc(a.type.replace("_", " ")) + "</span>" + (a.ward ? '<span class="pill">' + tp(UI.ward) + " " + esc(a.ward) + "</span>" : "") + "</div>";
+  const hero = '<section class="v-hero"><div><span class="eyebrow">' + tp(UI.eyebrow) + '</span><div class="v-asset"><span class="v-badge">' + esc(a.id.slice(0, 2)) + "</span><div><h1>" + esc(a.name) + "</h1>" + chips + "</div></div></div>" + verdict + "</section>";
+  const flow = '<div class="card"><h2>' + t(UI.flowT) + '</h2><ol class="v-flow">' + UI.flow.map((s, i) => "<li><span>" + (i + 1) + "</span><div><b>" + t(s[0]) + "</b><p>" + tp(s[1]) + "</p></div></li>").join("") + "</ol></div>";
+  out.innerHTML = hero + '<div class="v-grid"><div class="v-col">' + insp + defect + flow + '</div><div class="v-col"><div class="card"><h2>' + t(UI.checks) + '</h2><ul class="v-checks">' + rows + '</ul><p class="muted v-how">' + t(UI.how) + "</p></div>" + au + links(a.id, l.id) + "</div></div>";
 }
 async function run() {
   const out = $("out"), m = location.hash.match(/#\/a\/(.+)/);
