@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 import segno
 from . import __version__, core, credential, demo, verifier
 from .store import Rejected, Store
@@ -91,6 +92,13 @@ def create_app(data_dir=None, admin_token=None, clock=None, citizen_limit=10, au
     @app.exception_handler(Rejected)
     async def _rej(_, e: Rejected):
         return JSONResponse({"detail": e.msg}, status_code=e.code)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(request: Request, e: StarletteHTTPException):
+        # Browsers get a friendly page for unknown URLs; the API keeps returning JSON.
+        if e.status_code == 404 and not request.url.path.startswith("/api/") and "text/html" in request.headers.get("accept", ""):
+            return FileResponse(os.path.join(STATIC, "404.html"), status_code=404)
+        return JSONResponse({"detail": e.detail}, status_code=e.status_code, headers=getattr(e, "headers", None))
 
     def admin(request: Request, x_admin_token: str = Header(default="")):
         if not hit("admin-fail", request, 20, 600, count=False):
