@@ -1,10 +1,12 @@
 const C = SakshiCore, $ = id => document.getElementById(id), api = p => fetch("/api" + p).then(r => r.json());
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const when = s => s ? s.replace("T", " ").replace("Z", "") : "-";
+let FLAGS = [];
 const sc = n => n == null ? '<span class="muted">-</span>' : `<span class="score s${n}">${n}</span>`;
 
 async function load() {
-  const [st, defects, assets, cps, audit] = await Promise.all([api("/stats"), api("/defects"), api("/assets"), api("/checkpoints"), api("/audit")]);
+  const [st, defects, assets, cps, audit, risk] = await Promise.all([api("/stats"), api("/defects"), api("/assets"), api("/checkpoints"), api("/audit"), api("/risk-flags")]);
+  FLAGS = risk.flags;
   $("stats").innerHTML = [["assets", "Assets"], ["records", "Signed records"], ["checkpoints", "Checkpoints"], ["open_defects", "Open defects"], ["overdue_defects", "Past deadline"]]
     .map(([k, l]) => `<div class="card stat"><b${k === "overdue_defects" && st[k] ? ' style="color:var(--red)"' : ""}>${st[k]}</b><span>${l}</span></div>`).join("");
   const b = $("integrity"); b.className = "banner " + (audit.ok ? "ok" : "bad");
@@ -13,6 +15,8 @@ async function load() {
   $("defects").innerHTML = defects.length ? defects.map(d => `<tr class="click" data-a="${esc(d.asset_id)}"><td><b>${esc(d.asset_id)}</b><br><span class="muted">${esc(d.asset_name)}</span></td>
     <td><span class="pill ${d.severity === "critical" ? "crit" : "major"}">${d.severity}</span></td><td>${when(d.due_at)}</td><td>${d.overdue ? '<span class="pill over">overdue</span>' : '<span class="pill">within deadline</span>'}</td></tr>`).join("")
     : '<tr><td colspan="4" class="muted">No open defects.</td></tr>';
+  const SEV = { high: "crit", medium: "major", low: "" };
+  $("flags").innerHTML = risk.flags.length ? risk.flags.slice(0, 25).map(f => `<tr class="click" data-a="${esc(f.asset_id)}"><td class="mono">#${f.seq}</td><td><b>${esc(f.asset_id)}</b></td><td><span class="pill ${SEV[f.severity]}">${esc(f.rule.replace(/_/g, " "))}</span></td><td>${esc(f.detail)}</td></tr>`).join("") : '<tr><td colspan="4" class="muted">No flags raised.</td></tr>';
   $("assets").innerHTML = assets.map(a => `<tr class="click" data-a="${esc(a.id)}"><td><b>${esc(a.id)}</b></td><td>${esc(a.name)}</td><td>${esc(a.type.replace("_", " "))}</td><td>${when(a.last_inspected)}</td><td>${sc(a.last_score)}</td></tr>`).join("");
   $("cps").innerHTML = cps.checkpoints.length ? cps.checkpoints.slice().reverse().map(c => `<tr><td>${c.n}</td><td>${c.count} (#${c.first_seq}-${c.last_seq})</td><td>${when(c.sealed_at)}</td><td class="mono">${c.merkle_root.slice(0, 24)}...</td></tr>`).join("") : '<tr><td colspan="4" class="muted">Nothing sealed yet.</td></tr>';
 }
@@ -20,7 +24,7 @@ async function load() {
 async function openAsset(id) {
   const d = await api("/assets/" + encodeURIComponent(id)); const a = d.asset;
   $("dtitle").textContent = `${a.id} - ${a.name}`;
-  $("dbody").innerHTML = `<p class="muted">${esc(a.type.replace("_", " "))}${a.ward ? " - ward " + esc(a.ward) : ""} &middot; <a href="/api/qr/${esc(a.id)}.svg" target="_blank">QR label</a></p>
+  $("dbody").innerHTML = `<p class="muted">${esc(a.type.replace("_", " "))}${a.ward ? " - ward " + esc(a.ward) : ""} &middot; <a href="/api/qr/${esc(a.id)}.svg" target="_blank">QR label</a> &middot; <a href="/verify.html#/a/${encodeURIComponent(a.id)}">Verify page</a></p>${FLAGS.filter(f => f.asset_id === a.id).map(f => `<p><span class="pill ${f.severity === "high" ? "crit" : f.severity === "medium" ? "major" : ""}">risk flag</span> record #${f.seq}: ${esc(f.rule.replace(/_/g, " "))} - ${esc(f.detail)}</p>`).join("")}
   <table><thead><tr><th>Time (UTC)</th><th>Record</th><th>Presence</th><th>Proof</th></tr></thead><tbody>${d.history.slice().reverse().map(r => `<tr>
     <td>${when(r.client_ts)}<br><span class="muted mono">#${r.seq}</span></td>
     <td>${r.kind === "inspection" ? sc(r.payload.score) + " " : r.kind === "repair" ? '<span class="pill good">repair' + (r.payload.resolved ? " done" : " started") + "</span> " : '<span class="pill">citizen report</span> '}${esc(r.payload.note)}</td>
@@ -40,5 +44,7 @@ async function openAsset(id) {
   };
   $("dlg").showModal();
 }
+$("dclose").onclick = () => $("dlg").close();
 document.addEventListener("click", e => { const t = e.target.closest("tr[data-a]"); if (t) openAsset(t.dataset.a); });
-load(); setInterval(load, 60000);
+load().then(() => { const q = new URLSearchParams(location.search).get("asset"); if (q) openAsset(q).catch(() => {}); });
+setInterval(load, 60000);
