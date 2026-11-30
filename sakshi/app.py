@@ -218,6 +218,9 @@ def create_app(data_dir=None, admin_token=None, clock=None, citizen_limit=10, au
         if not store.asset(aid): raise HTTPException(404, "unknown asset")
         base = str(request.base_url).rstrip("/")
         svg = segno.make(qr_target(base, aid), error="m").svg_inline(scale=6, border=2)
+        # svg_inline omits the namespace, which makes the file unusable in <img> or as a standalone image.
+        if "xmlns=" not in svg[:200]:
+            svg = svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
         return Response(svg, media_type="image/svg+xml")
 
     @app.get("/", include_in_schema=False)
