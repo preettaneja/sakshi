@@ -1,0 +1,16 @@
+# Keeps the free Render instance from going to sleep between visits, so the first click of a judge or citizen is fast.
+# Best effort: GitHub may delay scheduled runs. Needs the repository variable SAKSHI_URL (same one the witness job uses).
+name: keepwarm
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    if: ${{ vars.SAKSHI_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 5 --max-time 60 "$SAKSHI_URL/api/health" > /dev/null
+        env:
+          SAKSHI_URL: ${{ vars.SAKSHI_URL }}
