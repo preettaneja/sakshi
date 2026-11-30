@@ -1,0 +1,19 @@
+# One-click demo on Render: New + > Blueprint > pick this repo. The free plan keeps data in memory-backed
+# disk that resets on restart, which is fine for a demo because SAKSHI_SEED_DEMO re-creates the dataset.
+services:
+  - type: web
+    name: sakshi
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SAKSHI_ADMIN_TOKEN
+        generateValue: true          # random secret; see Environment tab to read it
+      - key: SAKSHI_SEED_DEMO
+        value: "1"                   # fill an empty ledger with the demo dataset
+      - key: SAKSHI_DEMO_OPEN_ENROL
+        value: "1"                   # lets visitors press "Get a demo code" in the field app. Turn OFF for real use.
+      - key: SAKSHI_AUTOSEAL_MINUTES
+        value: "30"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"                   # trust Render's proxy so per-IP rate limits see real client addresses
