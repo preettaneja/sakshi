@@ -189,4 +189,19 @@ html[data-lang=en] [lang=hi]:not(.hi){display:none}
 .v-actions{display:flex;gap:10px;flex-wrap:wrap}.v-actions .btn{flex:1 1 auto;text-align:center}
 .btn:has(.alt){flex-direction:column;gap:0}.btn .alt{color:inherit;opacity:.8}.v-insp h3 .alt{text-transform:none;letter-spacing:0}
 @media(max-width:860px){.v-grid{grid-template-columns:1fr}}
+/* ---- explore tools, map, QR sheet, 404, skip link */
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;padding:10px 16px;border-radius:8px;background:var(--brand);color:#fff;font-weight:650;text-decoration:none}.skip:focus{left:8px;color:#fff}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.tools .grow{flex:1}.tools input{flex:1 1 220px;max-width:340px}.tools select{width:auto;flex:0 0 auto}.tools button,.tools .btn{padding:9px 14px}
+th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--ink)}th.sort[aria-sort=ascending]::after{content:" \25B4"}th.sort[aria-sort=descending]::after{content:" \25BE"}
+.map-area{position:relative;height:320px;border-radius:var(--r-sm);border:1px solid var(--line);background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 25%,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/12.5% 100%,var(--soft)}
+.pin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(11,27,51,.35);transition:transform .12s}
+.pin:hover,.pin:focus-visible{transform:translate(-50%,-50%) scale(1.25);z-index:3}.pin.def{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:2px}
+.pin span{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);font-size:11px;font-weight:650;color:var(--ink-2);white-space:nowrap;pointer-events:none}
+.map-key{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:12px;font-size:13px;align-items:center}.map-key span{display:inline-flex;align-items:center;gap:7px}.sw.ring{background:#fff;border:2px solid var(--red)}
+.qr-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.qr-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.qr-card{margin:0;padding:16px;text-align:center;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r);break-inside:avoid}
+.qr-card img{display:block;margin:0 auto 10px;width:160px;height:160px}.qr-card figcaption{display:grid;gap:2px;font-size:13px}.qr-card figcaption b{font-size:16px}.qr-card figcaption span{color:var(--ink-2)}.qr-card small{color:var(--mut)}
+.nf{max-width:520px;margin:40px auto;text-align:center;padding:36px 28px}.nf-code{font-size:64px;font-weight:800;letter-spacing:-.04em;color:var(--brand);line-height:1}.nf h1{margin:8px 0;font-size:24px}.nf .row{justify-content:center;margin-top:18px}
+@media print{.tools,.qr-head button,.skip{display:none}.qr-grid{grid-template-columns:repeat(3,1fr);gap:10px}.qr-card{border:1px dashed #999;box-shadow:none}main{padding:0}}
 @media print{.topbar,header.site,footer.site,.hero,button,.toast{display:none}body{background:#fff}.card,table{box-shadow:none}}
