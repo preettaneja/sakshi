@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 200
+
+[tool.ruff.lint]
+select = ["F", "E9"]          # real bugs only: undefined names, unused imports, syntax errors
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
