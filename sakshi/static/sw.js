@@ -1,5 +1,5 @@
 // Cache the app shell so the inspector page opens with no network. API calls are never cached.
-const V = "sakshi-v2", SHELL = ["/inspector.html", "/inspector.js", "/sakshi-core.js", "/style.css", "/manifest.json", "/icon.svg", "/index.html", "/dashboard.js", "/verify.html", "/verify.js"];
+const V = "sakshi-v3", SHELL = ["/inspector.html", "/inspector.js", "/sakshi-core.js", "/style.css", "/manifest.json", "/icon.svg", "/index.html", "/dashboard.js", "/verify.html", "/verify.js", "/chrome.js", "/summary.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
