@@ -1,10 +1,12 @@
 """SQLite storage: append-only hash-chained record log, checkpoints, defects."""
-import json, os, secrets, sqlite3, threading
+import json, os, re, secrets, sqlite3, threading
 from datetime import datetime, timedelta, timezone
 from . import core
 
 SLA_HOURS = {"critical": 48, "major": 168}
 GEO_LIMIT_M = 200
+ASSET_ID_RE = re.compile(r"^[A-Z0-9][A-Z0-9_.-]{0,39}$")
+LAT_MAX, LON_MAX = 90_000_000, 180_000_000
 ISO = "%Y-%m-%dT%H:%M:%SZ"
 
 SCHEMA = """
@@ -48,22 +50,35 @@ def fmt(d): return d.astimezone(timezone.utc).strftime(ISO)
 class Store:
     def __init__(self, data_dir, clock=None):
         os.makedirs(data_dir, exist_ok=True)
-        self.db = sqlite3.connect(os.path.join(data_dir, "sakshi.db"), check_same_thread=False, isolation_level=None)
-        self.db.row_factory = sqlite3.Row
+        self._path = os.path.join(data_dir, "sakshi.db")
+        self._local = threading.local()          # one SQLite connection per thread: readers never see uncommitted rows
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
         self.lock = threading.RLock()
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.key = core.load_or_create_server_key(os.path.join(data_dir, "server_key.pem"))
 
+    @property
+    def db(self):
+        c = getattr(self._local, "conn", None)
+        if c is None:
+            c = sqlite3.connect(self._path, isolation_level=None, timeout=30)
+            c.row_factory = sqlite3.Row
+            self._local.conn = c
+        return c
+
     # ------------------------------------------------------------- assets
     def add_asset(self, a):
         for f in ("id", "type", "name"):
             if not isinstance(a.get(f), str) or not a[f].strip():
                 raise Rejected(422, f"asset.{f} is required")
-        for f in ("lat_e6", "lon_e6"):
-            if a.get(f) is not None and not isinstance(a[f], int):
-                raise Rejected(422, f"asset.{f} must be an integer (micro-degrees)")
+        if not ASSET_ID_RE.match(a["id"]):
+            raise Rejected(422, "asset.id must be 1-40 characters: A-Z, 0-9, '-', '_' or '.' (uppercase)")
+        for f, lim in (("lat_e6", LAT_MAX), ("lon_e6", LON_MAX)):
+            if a.get(f) is not None and (type(a[f]) is not int or abs(a[f]) > lim):
+                raise Rejected(422, f"asset.{f} must be an integer in micro-degrees within range")
+        if (a.get("lat_e6") is None) != (a.get("lon_e6") is None):
+            raise Rejected(422, "asset needs both lat_e6 and lon_e6, or neither")
         with self.lock:
             try:
                 self.db.execute("INSERT INTO assets VALUES(?,?,?,?,?,?,?)",
@@ -150,9 +165,13 @@ class Store:
             raise Rejected(422, "repair.resolved must be true or false")
         if kind == "citizen_report" and not note.strip():
             raise Rejected(422, "report needs a description")
-        for f in ("lat_e6", "lon_e6"):
-            if f in p and type(p[f]) is not int:
-                raise Rejected(422, f"{f} must be an integer")
+        for f, lim in (("lat_e6", LAT_MAX), ("lon_e6", LON_MAX)):
+            if f in p and (type(p[f]) is not int or abs(p[f]) > lim):
+                raise Rejected(422, f"{f} must be an integer in micro-degrees within range")
+        if ("lat_e6" in p) != ("lon_e6" in p):
+            raise Rejected(422, "send both lat_e6 and lon_e6, or neither")
+        if "contact" in p and (not isinstance(p["contact"], str) or len(p["contact"]) > 200):
+            raise Rejected(422, "contact must be text up to 200 characters")
         if "photo_sha256" in p and (not isinstance(p["photo_sha256"], str) or len(p["photo_sha256"]) != 64):
             raise Rejected(422, "photo_sha256 must be a 64-char hex digest")
 
@@ -165,6 +184,12 @@ class Store:
             raise Rejected(422, f"malformed record: {e}")
         if not isinstance(rid, str) or not 8 <= len(rid) <= 64:
             raise Rejected(422, "id must be a unique string of 8-64 chars")
+        if not isinstance(aid, str):
+            raise Rejected(422, "asset_id must be text")
+        if rec.get("device_id") is not None and not isinstance(rec["device_id"], str):
+            raise Rejected(422, "device_id must be text")
+        if rec.get("sig") is not None and not isinstance(rec["sig"], str):
+            raise Rejected(422, "sig must be text")
         if kind not in ("inspection", "repair", "citizen_report"):
             raise Rejected(422, "unknown kind")
         if citizen != (kind == "citizen_report"):
@@ -275,12 +300,17 @@ class Store:
         r = self.record(rid)
         if not r:
             raise Rejected(404, "unknown record")
+        dev = None
+        if r["device_id"]:
+            row = self.db.execute("SELECT id,role,jwk,revoked FROM devices WHERE id=?", (r["device_id"],)).fetchone()
+            if row:
+                dev = {"id": row["id"], "role": row["role"], "jwk": json.loads(row["jwk"]), "revoked": bool(row["revoked"])}
         cp = self.db.execute("SELECT * FROM checkpoints WHERE first_seq<=? AND last_seq>=?", (r["seq"], r["seq"])).fetchone()
         if not cp:
-            return {"record": r, "sealed": False, "checkpoint": None, "proof": None}
+            return {"record": r, "device": dev, "sealed": False, "checkpoint": None, "proof": None}
         leaves = [x["hash"] for x in self.db.execute("SELECT hash FROM records WHERE seq BETWEEN ? AND ? ORDER BY seq", (cp["first_seq"], cp["last_seq"]))]
         idx = r["seq"] - cp["first_seq"]
-        return {"record": r, "sealed": True, "checkpoint": dict(cp), "proof": core.merkle_proof(leaves, idx),
+        return {"record": r, "device": dev, "sealed": True, "checkpoint": dict(cp), "proof": core.merkle_proof(leaves, idx),
                 "server_public_key": core.ed_pub_b64(self.key)}
 
     # ------------------------------------------------------ defects/stats
@@ -304,6 +334,10 @@ class Store:
                 "checkpoints": n("SELECT COUNT(*) FROM checkpoints"), "devices": n("SELECT COUNT(*) FROM devices WHERE revoked=0"),
                 "open_defects": len(d), "overdue_defects": sum(x["overdue"] for x in d),
                 "closed_defects": n("SELECT COUNT(*) FROM defects WHERE closed_record IS NOT NULL")}
+
+    def risk_flags(self):
+        from . import risk
+        return risk.compute(self.records(0, 10**9), self.assets(), self.devices())
 
     def export(self):
         return {"version": 1, "server_public_key": core.ed_pub_b64(self.key), "devices": self.devices(),
