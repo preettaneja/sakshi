@@ -54,7 +54,7 @@ Sakshi is small digital infrastructure that fixes that with **signatures, hashes
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Phone["📱 Phone (PWA, offline)"]
         A[Inspect asset] --> B["Sign record<br/>ECDSA P-256 · WebCrypto"]
         B --> C[(IndexedDB queue)]
