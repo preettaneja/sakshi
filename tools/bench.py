@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Measure ledger throughput and verification cost on this machine (in-process, no HTTP)."""
-import os, sys, tempfile, time, json, statistics
+import os, sys, tempfile, time, json
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sakshi.store import Store
 from sakshi.devsim import DeviceSim
