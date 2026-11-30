@@ -17,11 +17,12 @@
   var foot = '<footer class="site"><div class="wrap"><div class="f-grid">' +
     '<div class="f-brand"><a class="brand" href="/"><img src="icon.svg" alt="" width="30" height="30"><span><b>Sakshi</b><span class="hi" lang="hi">साक्षी</span></span></a>' +
     "<p>A public proof ledger for public assets. Inspections are signed on the inspector's phone, chained into a tamper-evident ledger and checkable by anyone, without logging in.</p></div>" +
-    '<div><h3>Product</h3><ul><li><a href="/">Public ledger</a></li><li><a href="/verify.html#/a/RD-0001">Verify a record</a></li><li><a href="/inspector.html">Field app</a></li><li><a href="/docs">API reference</a></li></ul></div>' +
+    '<div><h3>Product</h3><ul><li><a href="/">Public ledger</a></li><li><a href="/verify.html#/a/RD-0001">Verify a record</a></li><li><a href="/inspector.html">Field app</a></li><li><a href="/qr-sheet.html">Printable QR labels</a></li><li><a href="/docs">API reference</a></li></ul></div>' +
     '<div><h3>Trust</h3><ul><li><a href="' + DOCS + 'THREAT_MODEL.md" target="_blank" rel="noopener">Threat model &amp; limits</a></li><li><a href="' + DOCS + 'DPI.md" target="_blank" rel="noopener">DPI alignment</a></li><li><a href="' + DOCS + 'PILOT_INDORE.md" target="_blank" rel="noopener">Indore pilot plan</a></li><li><a href="' + GH + '/tree/main/witness" target="_blank" rel="noopener">External witness log</a></li></ul></div>' +
     '<div><h3>Project</h3><ul><li><a href="' + GH + '" target="_blank" rel="noopener">Source on GitHub</a></li><li><a href="' + GH + '/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a></li><li><a href="' + GH + '/issues" target="_blank" rel="noopener">Report an issue</a></li></ul></div>' +
     '</div><div class="f-base"><span>&copy; 2026 Sakshi &middot; Built for Build 2036 (Hack2skill)</span><span>Risk flags are rule-based and advisory, not machine learning. Records are evidence, not verdicts.</span></div></div></footer>';
-  document.body.insertAdjacentHTML("afterbegin", top + head);
+  document.body.insertAdjacentHTML("afterbegin", '<a class="skip" href="#main">Skip to content</a>' + top + head);
+  var mainEl = document.querySelector("main"); if (mainEl) { mainEl.id = "main"; }
   function mark() { var cur = document.documentElement.getAttribute("data-lang"); Array.prototype.forEach.call(document.querySelectorAll(".langsw button"), function (b) { var on = b.getAttribute("data-l") === cur; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".langsw button"); if (!b) return;
