@@ -154,7 +154,7 @@ def test_merkle_every_leaf_every_size():
 
 
 def test_unsealed_record_has_no_proof_yet(env):
-    d = _populate(env, 1)
+    _populate(env, 1)
     rid = env.get("/api/assets/WP-0007").json()["history"][0]["id"]
     assert env.get(f"/api/proof/{rid}").json()["sealed"] is False
 
