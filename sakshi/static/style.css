@@ -262,3 +262,10 @@ h2{font-weight:700;letter-spacing:-.012em}
 .ep-body pre{margin:0;max-height:320px;overflow:auto;padding:12px 14px;border-radius:var(--r-sm);background:var(--ink);color:#dbe6fb;font:12.5px/1.55 var(--mono)}
 .ep-body .prm{display:flex;gap:8px;flex-wrap:wrap}.ep-body .prm code{background:var(--soft);padding:3px 8px;border-radius:6px}
 .enrol h2 [lang=hi]{display:block;margin-top:4px;font-size:.82em;font-weight:600;color:inherit;opacity:.85}.enrol-art li span[lang=hi]{display:block;color:#aebfe0;font-size:13px}
+
+/* ---- section polish (home) */
+main>h2{margin:40px 0 14px;font-size:18px;font-weight:700;letter-spacing:-.012em;gap:10px}
+main>h2::before{content:"";flex:none;width:4px;height:20px;border-radius:2px;background:var(--accent)}
+.h2act{margin-left:auto;padding:7px 14px;font-size:13px;font-weight:600}
+main>p.muted{max-width:none;margin:-6px 0 16px;font-size:14.5px;line-height:1.65;color:var(--ink-2)}
+tbody tr:not(.click):hover{background:#f8faff}
