@@ -7,6 +7,7 @@ imported on purpose, so a third party can audit the ledger without trusting it.
     python sakshi/verifier.py export.json
     python sakshi/verifier.py http://localhost:8000          # fetches /api/export
     python sakshi/verifier.py export.json --proof proof.json # check one record's inclusion proof
+    python sakshi/verifier.py --credential record.json       # check one VC-style signed record on its own
 Exit status 0 = ledger intact, 1 = problems found.
 """
 import base64, hashlib, json, sys
@@ -50,6 +51,43 @@ def _dev_ok(jwk, msg, sig):
         return len(raw) == 64
     except Exception:
         return False
+
+
+def verify_credential(cred):
+    """Check a VC-style record (from /api/records/<id>/credential) on its own. Returns a list of problems."""
+    problems = []
+    try:
+        issuer = cred["issuer"]
+        if not issuer.startswith("did:jwk:"):
+            return ["issuer is not a did:jwk"]
+        jwk = json.loads(b64d(issuer[len("did:jwk:"):]))
+        L, subj, proof = cred["sakshiLedger"], cred["credentialSubject"], cred["proof"]
+        msg = {"v": 1, "id": L["recordId"], "asset_id": subj["id"].replace("urn:sakshi:asset:", "", 1), "kind": subj["kind"],
+               "device_id": L["deviceId"], "client_ts": cred["validFrom"], "payload": subj["payload"]}
+        if canon(msg) != proof["signedMessage"]:
+            problems.append("credential contents differ from the message that was signed")
+        if not proof["proofValue"].startswith("u"):
+            return problems + ["proofValue is not multibase base64url"]
+        raw = b64d(proof["proofValue"][1:])
+        if not _dev_ok(jwk, proof["signedMessage"], base64.b64encode(raw).decode()):
+            problems.append("device signature invalid")
+        body = {"seq": L["seq"], "server_ts": L["server_ts"], "geo_distance_m": L["geo_distance_m"], "msg": msg, "sig": base64.b64encode(raw).decode()}
+        if sha(L["prev_hash"] + "|" + canon(body)) != L["hash"]:
+            problems.append("ledger hash does not match the record")
+        if L.get("sealed"):
+            cp = L["checkpoint"]
+            if not check_proof(L["hash"], L["inclusionProof"], cp["merkle_root"]):
+                problems.append("Merkle inclusion proof invalid")
+            cbody = {k: cp[k] for k in ("n", "first_seq", "last_seq", "count", "merkle_root", "head_hash", "prev_checkpoint_hash", "sealed_at")}
+            if sha(canon(cbody)) != cp["hash"]:
+                problems.append("checkpoint hash mismatch")
+            try:
+                ed25519.Ed25519PublicKey.from_public_bytes(base64.b64decode(L["serverPublicKey"])).verify(base64.b64decode(cp["signature"]), canon(cbody).encode())
+            except (InvalidSignature, ValueError, TypeError):
+                problems.append("checkpoint signature invalid")
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        problems.append(f"malformed credential: {e}")
+    return problems
 
 
 def audit(exp):
@@ -106,6 +144,10 @@ def main(argv):
     if not argv:
         print(__doc__); return 2
     src = argv[0]
+    if src == "--credential":
+        problems = verify_credential(json.load(open(argv[1])))
+        for p in problems: print("  PROBLEM:", p)
+        print("CREDENTIAL VALID" if not problems else "CREDENTIAL INVALID"); return 0 if not problems else 1
     if src.startswith("http"):
         from urllib.request import urlopen
         exp = json.load(urlopen(src.rstrip("/") + "/api/export"))
