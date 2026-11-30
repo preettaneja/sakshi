@@ -1,0 +1,27 @@
+# External witnessing: copies the live server's signed checkpoints into witness/ in this public repo.
+# If the server later rewrites history, this job fails loudly. Enable it by setting the repository
+# variable SAKSHI_URL (Settings > Secrets and variables > Actions > Variables) to your deployed URL.
+name: witness
+on:
+  schedule: [{ cron: "17 */6 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  witness:
+    if: ${{ vars.SAKSHI_URL != '' }}
+    runs-on: ubuntu-latest
+    env:
+      SAKSHI_URL: ${{ vars.SAKSHI_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install cryptography
+      - run: python tools/witness.py "$SAKSHI_URL" witness
+      - name: Commit newly witnessed checkpoints
+        run: |
+          git config user.name "sakshi-witness"
+          git config user.email "witness@users.noreply.github.com"
+          git add witness
+          git diff --cached --quiet || (git commit -m "witness: record new checkpoints" && git push)
