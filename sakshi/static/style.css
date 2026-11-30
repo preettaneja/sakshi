@@ -208,7 +208,7 @@ th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--ink)}th.sort[a
 
 /* ---- polish pass: type, top bar, hero, verify, register, API reference */
 :root{--sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;--disp:"Inter Display","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
-body{font-feature-settings:"cv11","ss03";text-rendering:optimizeLegibility}
+body{text-rendering:optimizeLegibility}
 h1,h2,h3,.brand b{font-family:var(--disp)}
 [lang=hi],[lang=hi] *{letter-spacing:0!important}
 h1 [lang=hi],h2 [lang=hi],h3 [lang=hi],.v-verdict b [lang=hi],.v-big [lang=hi]{font-weight:600}
