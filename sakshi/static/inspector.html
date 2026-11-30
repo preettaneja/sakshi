@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakshi Inspector</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#14232b"><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>Sakshi <small>field inspector</small></h1><nav><span id="net"><span class="dot"></span> <span id="netTxt">offline</span></span><a href="/">Public ledger</a></nav></header>
+<main style="max-width:560px">
+<section id="enrol" class="card" hidden><h2 style="margin-top:0">Register this phone</h2>
+<p class="muted">Ask your supervisor for a one-time enrolment code. This phone creates its own signing key; the private key never leaves the device.</p>
+<label for="code">Enrolment code</label><input id="code" autocomplete="off"><label for="dname">Your name</label><input id="dname" autocomplete="name">
+<p><button id="doEnrol">Register phone</button></p></section>
+
+<section id="work" hidden>
+<div class="card"><div class="row"><b id="who"></b><span class="pill" id="role"></span><span class="muted" id="gps" style="margin-left:auto">GPS: -</span></div>
+<label for="asset">Asset ID</label><div class="row"><input id="asset" placeholder="e.g. RD-0001" style="flex:1" autocapitalize="characters"><button class="ghost" id="scan" hidden>Scan QR</button></div>
+<div id="insp"><label>Condition (1 = unsafe, 5 = good)</label><div class="scores" id="scores"></div>
+<label for="photo">Photo evidence (optional - only its fingerprint is stored)</label><input type="file" id="photo" accept="image/*" capture="environment"></div>
+<div id="rep" hidden><label>Repair outcome</label><select id="resolved"><option value="true">Fixed - close the defect</option><option value="false">Work in progress</option></select></div>
+<label for="note">Note</label><textarea id="note" rows="3" maxlength="500"></textarea>
+<p><button id="save" style="width:100%">Sign &amp; save</button></p></div>
+<h2>Waiting to sync <span class="pill" id="qn">0</span></h2><div class="card" id="queue"><span class="muted">Nothing waiting.</span></div>
+<p><button class="ghost" id="syncNow">Sync now</button></p></section></main><div class="toast" id="toast" hidden></div>
+<script src="sakshi-core.js"></script><script src="inspector.js"></script></body></html>

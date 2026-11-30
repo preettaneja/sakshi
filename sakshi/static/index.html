@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakshi - public asset proof ledger</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>Sakshi <small>public asset proof ledger</small></h1><nav><a href="/inspector.html">Inspector app</a><a href="/docs">API</a></nav></header>
+<main>
+<div class="grid" id="stats"></div>
+<div class="banner" id="integrity"><span>Checking ledger integrity...</span></div>
+<h2>Open defects &amp; repair deadlines</h2><table><thead><tr><th>Asset</th><th>Severity</th><th>Repair due</th><th>Status</th></tr></thead><tbody id="defects"></tbody></table>
+<h2>Assets</h2><table><thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Last check</th><th>Condition</th></tr></thead><tbody id="assets"></tbody></table>
+<h2>Sealed checkpoints</h2><p class="muted" style="margin-top:0">Each checkpoint is a signed fingerprint of every record up to that point. Anyone can re-check the whole ledger with <code>python sakshi/verifier.py http://this-server</code>.</p>
+<table><thead><tr><th>#</th><th>Records</th><th>Sealed at (UTC)</th><th>Merkle root</th></tr></thead><tbody id="cps"></tbody></table>
+</main>
+<dialog id="dlg"><div class="dlg-h"><b id="dtitle"></b><button class="ghost" onclick="dlg.close()">Close</button></div><div class="dlg-b" id="dbody"></div></dialog>
+<script src="sakshi-core.js"></script><script src="dashboard.js"></script></body></html>
