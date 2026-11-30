@@ -17,7 +17,7 @@ a{color:var(--brand);text-underline-offset:2px}a:hover{color:var(--brand-2)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* ---- top bar, header, footer (injected by chrome.js) */
-.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(12px,2.5vw,28px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.wrap{max-width:1680px;margin:0 auto;padding:0 clamp(12px,1.6vw,24px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .topbar{background:var(--ink);color:#b8c6de;font-size:12.5px}
 .topbar .wrap{justify-content:space-between;padding-top:6px;padding-bottom:6px;gap:6px 18px}
 .topbar b{color:#fff;font-weight:650}.topbar a{color:#dbe6fb;text-decoration:none}.topbar a:hover{color:#fff;text-decoration:underline}
@@ -32,7 +32,7 @@ header.site nav a{color:var(--ink-2);text-decoration:none;font-size:14px;font-we
 header.site nav a:hover{background:var(--soft);color:var(--ink)}
 header.site nav a.on{background:var(--brand-soft);color:var(--brand-2)}
 .netpill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);padding:0 8px}
-main{max-width:1280px;margin:0 auto;padding:16px clamp(12px,2.5vw,28px) 40px}
+main{max-width:1680px;margin:0 auto;padding:16px clamp(12px,1.6vw,24px) 40px}
 footer.site{margin-top:24px;background:var(--ink);color:#aab9d3;font-size:14px}
 footer.site .wrap{display:block;padding-top:36px;padding-bottom:18px}
 .f-grid{display:grid;gap:28px 32px;grid-template-columns:1.6fr 1fr 1fr 1fr}
