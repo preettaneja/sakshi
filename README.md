@@ -15,7 +15,7 @@ Inspection records for roads, drains, streetlights and water points that are har
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Build 2036](https://img.shields.io/badge/Build%202036-Digital%20Infrastructure-ff6f00)
 
-[Why](#why-sakshi) · [Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Deploy a demo](#deploy-a-live-demo) · [Threat model](#limits-and-threat-model) · [Pilot](#pilot-indore) · [Team](#team)
+**[▶ Live demo](https://sakshi-ih7u.onrender.com)** · [Verify a record](https://sakshi-ih7u.onrender.com/verify.html#/a/RD-0001) · [Why](#why-sakshi) · [Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Deploy a demo](#deploy-a-live-demo) · [Threat model](#limits-and-threat-model) · [Pilot](#pilot-indore) · [Team](#team)
 
 </div>
 
@@ -153,6 +153,8 @@ docker run -p 8000:8000 -v sakshi-data:/data -e SAKSHI_ADMIN_TOKEN=change-me sak
 The image runs as a non-root user and has a health check. CI builds it and smoke-tests it on every push.
 
 ## Deploy a live demo
+
+Live now: **https://sakshi-ih7u.onrender.com** (Render free plan: the first request after idle can take about a minute to wake the service).
 
 The repo ships with [`render.yaml`](render.yaml). On Render choose **New + → Blueprint**, pick this repository and apply. It builds the Docker image, generates a random admin token, seeds the demo data and turns on auto-sealing. Railway and Fly.io also work straight from the Dockerfile: set `SAKSHI_ADMIN_TOKEN`, `SAKSHI_SEED_DEMO=1`, `SAKSHI_DEMO_OPEN_ENROL=1` and `SAKSHI_AUTOSEAL_MINUTES=30`.
 
