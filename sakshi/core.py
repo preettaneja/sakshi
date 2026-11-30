@@ -41,6 +41,17 @@ def b64e(b: bytes) -> str:
     return base64.b64encode(b).decode()
 
 
+def b64u(b: bytes) -> str:
+    """URL-safe base64 without padding (used by did:jwk and multibase 'u' values)."""
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def did_jwk(jwk: dict) -> str:
+    """did:jwk identifier for a device's public key (see the did:jwk method)."""
+    pub = {k: jwk[k] for k in ("crv", "kty", "x", "y")}
+    return "did:jwk:" + b64u(json.dumps(pub, separators=(",", ":"), sort_keys=True).encode())
+
+
 # ---------------------------------------------------------------- Merkle tree
 def _leaf(h_hex): return hashlib.sha256(b"\x00" + bytes.fromhex(h_hex)).digest()
 def _node(a, b): return hashlib.sha256(b"\x01" + a + b).digest()
@@ -132,4 +143,4 @@ def ed_pub_b64(key) -> str:
 def haversine_m(lat1_e6, lon1_e6, lat2_e6, lon2_e6) -> int:
     la1, lo1, la2, lo2 = (math.radians(v / 1e6) for v in (lat1_e6, lon1_e6, lat2_e6, lon2_e6))
     a = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
-    return int(round(2 * 6371000 * math.asin(math.sqrt(a))))
+    return int(round(2 * 6371000 * math.asin(math.sqrt(min(1.0, max(0.0, a))))))
