@@ -1,9 +1,12 @@
 /* Public "Verify this record" page: a citizen scans the QR label on an asset and sees, with checks run in
-   their own browser, whether the latest inspection is genuine and unaltered. */
+   their own browser, whether the latest inspection is genuine and unaltered. Language: EN or Hindi-first. */
 const C = SakshiCore, $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const when = s => s ? s.replace("T", " ").replace("Z", " UTC") : "-";
 const get = async p => { const r = await fetch("/api" + p); if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).detail) || ("HTTP " + r.status)); return r.json(); };
+const mode = () => document.documentElement.getAttribute("data-lang") === "en" ? "en" : "hi";
+/* t([english, hindi]) -> English only, or Hindi with the English underneath as a small secondary line. */
+const t = p => mode() === "en" || !p[1] ? esc(p[0]) : '<span lang="hi">' + esc(p[1]) + '</span><small class="alt">' + esc(p[0]) + "</small>";
 
 const LABELS = {
   fingerprint: ["Record contents match their fingerprint", "रिकॉर्ड की सामग्री फ़िंगरप्रिंट से मेल खाती है"],
@@ -13,38 +16,60 @@ const LABELS = {
   inclusion: ["Included in a signed public checkpoint", "हस्ताक्षरित सार्वजनिक चेकपॉइंट में शामिल"],
   checkpoint_sig: ["Checkpoint carries the server's signature", "चेकपॉइंट पर सर्वर के हस्ताक्षर हैं"],
 };
-const ICON = { ok: ["✔", "var(--green)"], fail: ["✘", "var(--red)"], warn: ["!", "var(--amber)"], pending: ["…", "var(--amber)"], skip: ["–", "var(--mut)"] };
+const ICON = { ok: ["✔", "ok"], fail: ["✘", "fail"], warn: ["!", "warn"], pending: ["…", "warn"], skip: ["–", "skip"] };
 const HEAD = {
-  verified: ["VERIFIED", "सत्यापित", "This inspection record is genuine and has not been altered.", "var(--green)", "ok"],
-  pending: ["SIGNED, NOT YET SEALED", "हस्ताक्षरित, अभी सील नहीं", "The phone's signature is valid. The record joins a public checkpoint at the next seal.", "var(--amber)", ""],
-  failed: ["NOT VERIFIED", "सत्यापित नहीं", "A check failed. Do not rely on this record. Please tell the municipal office.", "var(--red)", "bad"],
+  verified: [["VERIFIED", "सत्यापित"], ["This inspection record is genuine and has not been altered.", "यह निरीक्षण रिकॉर्ड असली है और इसमें कोई बदलाव नहीं हुआ है।"], "ok", "✔"],
+  pending: [["SIGNED, NOT YET SEALED", "हस्ताक्षरित, अभी सील नहीं"], ["The phone's signature is valid. The record joins a public checkpoint at the next seal.", "फ़ोन का हस्ताक्षर सही है। अगली सील पर रिकॉर्ड सार्वजनिक चेकपॉइंट में जुड़ जाएगा।"], "warn", "…"],
+  failed: [["NOT VERIFIED", "सत्यापित नहीं"], ["A check failed. Do not rely on this record. Please tell the municipal office.", "एक जाँच विफल रही। इस रिकॉर्ड पर भरोसा न करें। कृपया नगर निगम कार्यालय को बताएं।"], "bad", "✘"],
 };
-const sc = n => `<span class="score s${n}">${n}</span>`;
+const UI = {
+  asset: ["Asset", "संपत्ति"], ward: ["Ward", "वार्ड"], latest: ["Latest inspection", "नवीनतम निरीक्षण"], outOf: ["out of 5", "5 में से"],
+  none: ["No inspection recorded yet.", "अभी तक कोई निरीक्षण दर्ज नहीं।"], checks: ["Checks run in your browser", "आपके ब्राउज़र में की गई जाँच"],
+  skip: ["not supported by this browser", "इस ब्राउज़र में समर्थित नहीं"], defect: ["defect open", "दोष खुला"], due: ["Repair due", "मरम्मत की अंतिम तिथि"], overdue: ["overdue", "समय सीमा पार"],
+  audit: ["Whole-ledger audit", "पूरी बही की जाँच"], intact: ["Intact", "सुरक्षित"], problems: ["Problems found", "समस्याएं मिलीं"], records: ["records re-verified by the server", "रिकॉर्ड सर्वर ने दोबारा जाँचे"],
+  history: ["Full history & report a problem", "पूरा इतिहास और शिकायत दर्ज करें"], json: ["Signed record (JSON)", "हस्ताक्षरित रिकॉर्ड (JSON)"], staff: ["Field staff: inspector app", "फ़ील्ड स्टाफ: निरीक्षक ऐप"],
+  how: ["These checks run on your device, not on our server. You do not need to trust us.", "ये जाँचें आपके अपने डिवाइस पर चलती हैं, हमारे सर्वर पर नहीं। आपको हम पर भरोसा करने की ज़रूरत नहीं।"],
+};
+/* tp(): Hindi only (short, inline contexts such as pills). */
+const tp = p => mode() === "en" || !p[1] ? esc(p[0]) : '<span lang="hi">' + esc(p[1]) + "</span>";
+let DATA = null;
 
-async function run() {
-  const out = $("out"), m = location.hash.match(/#\/a\/(.+)/);
-  if (!m) { out.innerHTML = '<b>No asset in the link.</b> <span class="muted">Scan the QR label on the asset.</span>'; return; }
-  const id = decodeURIComponent(m[1]).toUpperCase();
-  let d;
-  try { d = await get("/assets/" + encodeURIComponent(id)); } catch (e) { out.innerHTML = `<b>Asset ${esc(id)} was not found.</b> <span class="muted">${esc(e.message)}</span>`; return; }
-  const a = d.asset, last = d.history.filter(r => r.kind === "inspection").pop();
-  const defect = d.defects.find(x => !x.closed_record);
-  let html = `<h2 style="margin-top:0">${esc(a.name)}</h2><p class="muted">${esc(a.id)} &middot; ${esc(a.type.replace("_", " "))}${a.ward ? " &middot; ward " + esc(a.ward) : ""}</p>`;
-  if (!last) {
-    out.innerHTML = html + '<div class="banner"><b>No inspection recorded yet.</b> <span lang="hi">अभी तक कोई निरीक्षण दर्ज नहीं।</span></div>' + links(a.id, null); return;
-  }
-  const p = await get("/proof/" + encodeURIComponent(last.id)), res = await C.verifyRecord(p), h = HEAD[res.status];
-  html += `<div class="banner ${h[4]}" style="flex-direction:column;align-items:flex-start"><b style="font-size:20px;color:${h[3]}">${h[0]} <span lang="hi">· ${h[1]}</span></b><span>${h[2]}</span></div>
-  <p><b>Latest inspection:</b> ${sc(last.payload.score)} on ${when(last.client_ts)}<br>${esc(last.payload.note)}</p>`;
-  if (defect) html += `<p><span class="pill ${defect.severity === "critical" ? "crit" : "major"}">${esc(defect.severity)} defect open</span> repair due ${when(defect.due_at)}${defect.overdue ? ' <span class="pill over">overdue</span>' : ""}</p>`;
-  html += "<h2>Checks run in your browser <span lang=\"hi\" class=\"muted\">· आपके ब्राउज़र में की गई जाँच</span></h2><div class=\"card\">" + res.checks.map(c => {
-    const [g, col] = ICON[c.state], l = LABELS[c.id] || [c.id, ""];
-    return `<div class="row" style="padding:3px 0"><b style="color:${col};width:18px">${g}</b><span>${l[0]}${c.state === "skip" ? " <span class=muted>(not supported by this browser)</span>" : ""}<br><span class="muted" lang="hi" style="font-size:12px">${l[1]}</span>${c.detail ? `<br><span class="muted">${esc(c.detail)}</span>` : ""}</span></div>`;
-  }).join("") + "</div>";
-  try { const au = await get("/audit"); html += `<p class="muted" style="font-size:13px">Whole-ledger audit reported by the server: ${au.ok ? "intact" : "<b style='color:var(--red)'>problems found</b>"} (${au.records} records). Anyone can re-check it independently with <code>verifier.py</code>.</p>`; } catch (e) { /* optional */ }
-  out.innerHTML = html + links(a.id, last.id);
+function ring(score) {
+  const R = 34, C2 = 2 * Math.PI * R, len = C2 * score / 5, cls = score >= 4 ? "c-good" : score === 3 ? "c-fair" : "c-poor";
+  return '<svg class="v-ring" viewBox="0 0 80 80" role="img" aria-label="' + score + ' / 5"><circle class="seg track" cx="40" cy="40" r="' + R + '"/><circle class="seg ' + cls + '" cx="40" cy="40" r="' + R + '" stroke-dasharray="' + len.toFixed(1) + " " + (C2 - len).toFixed(1) + '" transform="rotate(-90 40 40)"/><text x="40" y="47" text-anchor="middle" class="v-num">' + score + "</text></svg>";
 }
 function links(aid, rid) {
-  return `<p class="row" style="margin-top:14px"><a class="btn" href="/?asset=${encodeURIComponent(aid)}">Full history &amp; report a problem</a>${rid ? `<a class="btn ghost" href="/api/records/${encodeURIComponent(rid)}/credential" style="text-decoration:none">Signed record (JSON)</a>` : ""}<a class="btn ghost" href="/inspector.html#/a/${encodeURIComponent(aid)}" style="text-decoration:none;color:var(--ink)">Field staff: inspector app</a></p>`;
+  return '<div class="v-actions"><a class="btn" href="/?asset=' + encodeURIComponent(aid) + '">' + t(UI.history) + "</a>" +
+    (rid ? '<a class="btn ghost" href="/api/records/' + encodeURIComponent(rid) + '/credential">' + t(UI.json) + "</a>" : "") +
+    '<a class="btn ghost" href="/inspector.html#/a/' + encodeURIComponent(aid) + '">' + t(UI.staff) + "</a></div>";
 }
-run().catch(e => { $("out").innerHTML = `<b>Could not verify.</b> <span class="muted">${esc(e.message)}</span>`; });
+function render() {
+  const out = $("out"), d = DATA; if (!d) return;
+  const a = d.asset, head = '<div class="card v-asset"><span class="v-badge">' + esc(a.id.slice(0, 2)) + "</span><div><h1>" + esc(a.name) + '</h1><div class="v-chips"><span class="pill">' + esc(a.id) + '</span><span class="pill">' + esc(a.type.replace("_", " ")) + "</span>" + (a.ward ? '<span class="pill">' + tp(UI.ward) + " " + esc(a.ward) + "</span>" : "") + "</div></div></div>";
+  if (!d.last) { out.innerHTML = '<div class="v-grid"><div class="v-col">' + head + '<div class="banner"><b>' + t(UI.none) + "</b></div></div><div class=\"v-col\">" + links(a.id, null) + "</div></div>"; return; }
+  const h = HEAD[d.res.status], l = d.last, df = d.defect;
+  const verdict = '<div class="v-verdict ' + h[2] + '"><span class="v-ic">' + h[3] + "</span><div><b>" + t(h[0]) + "</b><p>" + t(h[1]) + "</p></div></div>";
+  const insp = '<div class="card v-insp">' + ring(l.payload.score) + "<div><h3>" + t(UI.latest) + '</h3><div class="v-when">' + esc(when(l.client_ts)) + '</div><p class="muted">' + esc(l.payload.note) + "</p></div></div>";
+  const defect = df ? '<div class="card v-defect"><span class="pill ' + (df.severity === "critical" ? "crit" : "major") + '">' + esc(df.severity) + " " + tp(UI.defect) + "</span>" +
+    '<div class="v-when">' + tp(UI.due) + ": " + esc(when(df.due_at)) + "</div>" + (df.overdue ? '<span class="pill over">' + tp(UI.overdue) + "</span>" : "") + "</div>" : "";
+  const rows = d.res.checks.map(c => {
+    const ic = ICON[c.state], lb = LABELS[c.id] || [c.id, ""];
+    return '<li class="v-check ' + ic[1] + '"><span class="v-dot">' + ic[0] + "</span><div>" + t(lb) + (c.state === "skip" ? ' <span class="muted">(' + t(UI.skip) + ")</span>" : "") + (c.detail ? '<div class="muted">' + esc(c.detail) + "</div>" : "") + "</div></li>";
+  }).join("");
+  const au = d.audit ? '<div class="card v-audit"><div class="v-big ' + (d.audit.ok ? "ok" : "bad") + '">' + (d.audit.ok ? "✔ " + t(UI.intact) : "✘ " + t(UI.problems)) + "</div><div class=\"muted\">" + d.audit.records + " " + tp(UI.records) + "</div><div class=\"muted\"><code>verifier.py</code></div></div>" : "";
+  out.innerHTML = '<div class="v-grid"><div class="v-col">' + head + verdict + insp + defect + '</div><div class="v-col"><div class="card"><h2>' + t(UI.checks) + '</h2><ul class="v-checks">' + rows + '</ul><p class="muted v-how">' + t(UI.how) + "</p></div>" + au + links(a.id, l.id) + "</div></div>";
+}
+async function run() {
+  const out = $("out"), m = location.hash.match(/#\/a\/(.+)/);
+  if (!m) { out.innerHTML = '<div class="card"><b>No asset in the link.</b> <span class="muted">Scan the QR label on the asset.</span></div>'; return; }
+  const id = decodeURIComponent(m[1]).toUpperCase();
+  let d;
+  try { d = await get("/assets/" + encodeURIComponent(id)); } catch (e) { out.innerHTML = '<div class="card"><b>Asset ' + esc(id) + ' was not found.</b> <span class="muted">' + esc(e.message) + "</span></div>"; return; }
+  const last = d.history.filter(r => r.kind === "inspection").pop();
+  DATA = { asset: d.asset, last: last || null, defect: d.defects.find(x => !x.closed_record) || null, res: null, audit: null };
+  if (last) { const p = await get("/proof/" + encodeURIComponent(last.id)); DATA.res = await C.verifyRecord(p); try { DATA.audit = await get("/audit"); } catch (e) { /* optional */ } }
+  render();
+}
+window.addEventListener("sakshi-lang", render);
+window.addEventListener("hashchange", () => location.reload());
+run().catch(e => { $("out").innerHTML = '<div class="card"><b>Could not verify.</b> <span class="muted">' + esc(e.message) + "</span></div>"; });
