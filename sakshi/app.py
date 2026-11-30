@@ -58,7 +58,7 @@ def create_app(data_dir=None, admin_token=None, clock=None, citizen_limit=10, au
         if task:
             task.cancel()
 
-    app = FastAPI(title="Sakshi", version=__version__, lifespan=lifespan,
+    app = FastAPI(title="Sakshi", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
                   description="Tamper-evident public-asset maintenance ledger. Open API: anyone can read and independently verify it.")
     app.add_middleware(GZipMiddleware, minimum_size=500)
     app.state.store = store
@@ -85,8 +85,7 @@ def create_app(data_dir=None, admin_token=None, clock=None, citizen_limit=10, au
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        if not request.url.path.startswith(("/docs", "/redoc", "/openapi")):
-            resp.headers.setdefault("Content-Security-Policy", CSP)
+        resp.headers.setdefault("Content-Security-Policy", CSP)
         return resp
 
     @app.exception_handler(Rejected)
@@ -225,6 +224,11 @@ def create_app(data_dir=None, admin_token=None, clock=None, citizen_limit=10, au
 
     @app.get("/", include_in_schema=False)
     def home(): return FileResponse(os.path.join(STATIC, "index.html"))
+
+    @app.get("/docs", include_in_schema=False)
+    @app.get("/redoc", include_in_schema=False)
+    def api_reference():  # own page: Swagger UI loads from a CDN, which the strict CSP (rightly) blocks
+        return FileResponse(os.path.join(STATIC, "api.html"))
 
     app.mount("/", StaticFiles(directory=STATIC), name="static")
     return app
