@@ -14,3 +14,8 @@ def test_api_404_stays_json(env):
 def test_shell_pages_load(env):
     for path in ("/", "/verify.html", "/inspector.html", "/qr-sheet.html", "/chrome.js", "/explore.js"):
         assert env.get(path).status_code == 200, path
+
+
+def test_qr_label_is_a_standalone_svg(env):
+    r = env.get("/api/qr/RD-0001.svg")
+    assert r.status_code == 200 and 'xmlns="http://www.w3.org/2000/svg"' in r.text
