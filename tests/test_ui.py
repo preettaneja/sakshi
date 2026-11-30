@@ -19,3 +19,9 @@ def test_shell_pages_load(env):
 def test_qr_label_is_a_standalone_svg(env):
     r = env.get("/api/qr/RD-0001.svg")
     assert r.status_code == 200 and 'xmlns="http://www.w3.org/2000/svg"' in r.text
+
+
+def test_api_reference_is_self_hosted(env):
+    r = env.get("/docs")
+    assert r.status_code == 200 and "api.js" in r.text and "cdn" not in r.text.lower()
+    assert env.get("/openapi.json").status_code == 200
