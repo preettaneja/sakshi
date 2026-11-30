@@ -7,7 +7,7 @@
   function link(href, text, key, ext, tip) {
     return '<a href="' + href + '"' + (tip ? ' data-tip="' + tip + '"' : "") + (key === page ? ' class="on" aria-current="page"' : "") + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + text + "</a>";
   }
-  var top = '<div class="topbar"><div class="wrap"><span><b>Build 2036</b> &middot; Digital Infrastructure track &middot; working prototype</span>' +
+  var top = '<div class="topbar"><div class="wrap"><span class="tag"><b>Build 2036</b><span>Digital Infrastructure track &middot; working prototype</span></span>' +
     '<span class="tb-r"><span class="live"><i class="dot on"></i> Public ledger live</span><a href="' + GH + '" target="_blank" rel="noopener">Open source (MIT)</a></span></div></div>';
   var lang = (page === "verify" || page === "inspector") ? '<span class="langsw" role="group" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="hi" lang="hi">हिं</button></span>' : "";
   var net = page === "inspector" ? '<span class="netpill" id="net"><span class="dot"></span> <span id="netTxt">offline</span></span>' : "";
