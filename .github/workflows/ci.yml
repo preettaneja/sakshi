@@ -10,17 +10,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - run: pip install -r requirements-dev.txt
+      - run: ruff check .
       - run: python -m pytest -q
-
-
-
-
-
-
-
-
-
-
-
-
-
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t sakshi .
+      - name: Smoke-test the image
+        run: |
+          docker run -d --name sakshi -p 8000:8000 -e SAKSHI_ADMIN_TOKEN=ci-token -e SAKSHI_SEED_DEMO=1 sakshi
+          for i in $(seq 1 30); do curl -fsS localhost:8000/api/health && break || sleep 1; done
+          curl -fsS localhost:8000/api/audit | grep -q '"ok":true'
+          curl -fsS localhost:8000/verify.html > /dev/null
+          curl -fsS localhost:8000/api/risk-flags | grep -q reused_photo
