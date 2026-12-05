@@ -7,8 +7,16 @@ Appends each NEW checkpoint to <dir>/checkpoints.jsonl and pins the server's pub
 If the server ever reports a checkpoint that differs from one already witnessed, or fewer checkpoints than before,
 or a different key, it prints an ALERT and exits with status 2: history was rewritten after the fact.
 Run it on a schedule (see .github/workflows/witness.yml) and commit the file to a public repo.
+
+    python tools/witness.py --demo https://your-demo-server witness/
+
+--demo is for a demo deployment whose disk is wiped on restart (for example Render's free plan), which gives the
+server a fresh key and a fresh ledger. A key change then starts a new epoch instead of failing: the old key and
+checkpoints move to <dir>/epochs/<time>/ and the reset is logged in <dir>/resets.log, so it stays public. A changed
+or cut history under the SAME key still raises an ALERT. An unreachable server is a warning, not a failure.
+Never use --demo for a real deployment: there a key change must be treated as an alarm.
 """
-import base64, json, os, sys, urllib.request
+import base64, json, os, sys, time, urllib.request
 from datetime import datetime, timezone
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import ed25519
@@ -57,19 +65,52 @@ def merge(witnessed, fetched, server_key_b64, now=None):
     return new, problems
 
 
+def fetch(url, tries=4, wait=20):
+    """GET a JSON document, retrying so a sleeping free-plan server has time to wake up."""
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=90) as r:
+                return json.load(r)
+        except (OSError, ValueError) as e:
+            if i == tries - 1:
+                raise
+            print(f"fetch failed ({e}); retrying in {wait * (i + 1)} s")
+            time.sleep(wait * (i + 1))
+
+def new_epoch(outdir, keyfile, log, old_key, new_key, now=None):
+    """Archive the witnessed epoch of a demo server that was reset, and log the reset publicly."""
+    stamp = now or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    dest = os.path.join(outdir, "epochs", stamp)
+    os.makedirs(dest, exist_ok=True)
+    for f in (keyfile, log):
+        if os.path.exists(f):
+            os.replace(f, os.path.join(dest, os.path.basename(f)))
+    with open(os.path.join(outdir, "resets.log"), "a") as f:
+        f.write(f"{stamp} demo server reset: key {old_key} -> {new_key}; previous epoch in epochs/{stamp}/\n")
+    print(f"NOTICE: server key changed (demo reset); previous epoch archived in {dest}")
+
 def main(argv):
+    demo = "--demo" in argv
+    argv = [a for a in argv if a != "--demo"]
     if len(argv) != 2:
         print(__doc__); return 2
     base, outdir = argv[0].rstrip("/"), argv[1]
     os.makedirs(outdir, exist_ok=True)
-    with urllib.request.urlopen(base + "/api/checkpoints", timeout=30) as r:
-        data = json.load(r)
+    try:
+        data = fetch(base + "/api/checkpoints", **({} if demo else {"tries": 1}))
+    except (OSError, ValueError) as e:
+        if not demo:
+            raise
+        print(f"::warning::witness could not reach {base} ({e}); nothing witnessed this run")
+        return 0
     keyfile, log = os.path.join(outdir, "server_public_key.txt"), os.path.join(outdir, "checkpoints.jsonl")
     if os.path.exists(keyfile):
         pinned = open(keyfile).read().strip()
         if pinned != data["server_public_key"]:
-            print("ALERT: the server's public key changed since it was first witnessed"); return 2
-    else:
+            if not demo:
+                print("ALERT: the server's public key changed since it was first witnessed"); return 2
+            new_epoch(outdir, keyfile, log, pinned, data["server_public_key"])
+    if not os.path.exists(keyfile):
         open(keyfile, "w").write(data["server_public_key"] + "\n")
     witnessed = [json.loads(x) for x in open(log) if x.strip()] if os.path.exists(log) else []
     new, problems = merge(witnessed, data["checkpoints"], data["server_public_key"])
