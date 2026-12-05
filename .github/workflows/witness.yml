@@ -1,27 +1,34 @@
 # External witnessing: copies the live server's signed checkpoints into witness/ in this public repo.
 # If the server later rewrites history, this job fails loudly. Enable it by setting the repository
 # variable SAKSHI_URL (Settings > Secrets and variables > Actions > Variables) to your deployed URL.
+# --demo: the free Render demo loses its disk (key + ledger) on restart. A key change then opens a new,
+# publicly logged epoch (witness/resets.log, witness/epochs/) instead of failing; a rewritten or cut history
+# under the same key still fails. Drop --demo for a real deployment with a persistent /data volume.
 name: witness
 on:
   schedule: [{ cron: "17 */6 * * *" }]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: witness
+  cancel-in-progress: false
 jobs:
   witness:
     if: ${{ vars.SAKSHI_URL != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       SAKSHI_URL: ${{ vars.SAKSHI_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install cryptography
-      - run: python tools/witness.py "$SAKSHI_URL" witness
+      - run: python tools/witness.py --demo "$SAKSHI_URL" witness
       - name: Commit newly witnessed checkpoints
         run: |
           git config user.name "sakshi-witness"
           git config user.email "witness@users.noreply.github.com"
-          git add witness
-          git diff --cached --quiet || (git commit -m "witness: record new checkpoints" && git push)
+          git add -A witness
+          git diff --cached --quiet || (git commit -m "witness: record new checkpoints" && git pull --rebase && git push)
